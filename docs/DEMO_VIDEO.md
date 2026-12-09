@@ -28,6 +28,15 @@
 
 ## 1. 录制前 20 分钟：环境准备（服务器上执行）
 
+> **2026-12-09 已完成并实测**：`/root/agentd-worker` 已克隆并 `uv sync`；`/root/demo-reset.sh`
+> 可一键清场（删任务文件、删 `agent/*` 分支、清 worker 状态）。开录前只跑这一条：
+>
+> ```bash
+> /root/demo-reset.sh
+> ```
+>
+> 下面是小节保留的完整步骤，换机器或怀疑环境坏了再看。
+
 ```bash
 # ① 拉最新代码（worker 子命令是这次新加的）
 cd /root/projects/agentd
