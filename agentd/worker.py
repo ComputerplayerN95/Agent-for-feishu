@@ -109,7 +109,12 @@ class GitWorker:
     def __post_init__(self) -> None:
         settings = self.settings
         if settings.worker_repo is None:
-            raise WorkerError("没有配置 AGENTD_WORKER_REPO，不知道要在哪个仓库里干活")
+            raise WorkerError(
+                "没有配置 AGENTD_WORKER_REPO，不知道要在哪个仓库里干活。"
+                f"（当前工作目录 {Path.cwd()}，agentd 只读这个目录下的 .env）"
+                " 二选一：在该目录的 .env 里加 AGENTD_WORKER_REPO=/path/to/clone，"
+                "或者用 --repo /path/to/clone 直接指定。"
+            )
 
         if not settings.llm_configured:
             raise WorkerError("没有配置 AGENTD_LLM_API_KEY，worker 没法干活")

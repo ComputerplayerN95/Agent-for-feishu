@@ -41,15 +41,14 @@ git clone git@github.com:ComputerplayerN95/Agent-for-feishu.git agentd-worker
 cd /root/agentd-worker
 uv sync
 
-# ③ 配置（追加到 .env，两行）
-cat >> .env <<'EOF'
-AGENTD_WORKER_REPO=/root/agentd-worker
-AGENTD_WORKER_TEST_CMD=uv run pytest -q
-EOF
-
-# ④ 自检：能连 LLM、能建状态文件
-uv run agentd worker --once --dry-run
+# ③ 自检：显式指定工作副本，不依赖 .env 里写死路径
+cd /root/projects/agentd
+uv run agentd worker --once --dry-run --repo /root/agentd-worker
 ```
+
+> **别把带 key 的 `.env` 复制到 `/root/agentd-worker`。** `agentd` 只读**当前工作目录**的 `.env`，
+> 所以固定从 `/root/projects/agentd` 启动（那里才有完整的配置），用 `--repo` 指到工作副本。
+> 这样密钥只有一份，工作副本永远是干净的克隆。
 
 预期输出里有 `任务 0 个，待处理 0 个`（仓库里还没有任务文件）。
 
@@ -142,8 +141,8 @@ git push origin main
 ### 第 2 步：服务器把任务接下去（B 窗口）
 
 ```bash
-cd /root/agentd-worker
-uv run agentd worker --once
+cd /root/projects/agentd
+uv run agentd worker --once --repo /root/agentd-worker
 ```
 
 输出里会依次出现：`发现新任务 …` → `生成文件 tests/test_split_text_guard.py` → `自测通过` → `推分支 agent/002-split-text-guard`。
