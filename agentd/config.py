@@ -49,6 +49,19 @@ class Settings(BaseSettings):
         "回答简洁，先给结论，再给可直接复制执行的命令；不确定就直说，不要编造。"
     )
 
+    # GitHub 任务 worker：把仓库里的 tasks/*.md 当队列，跑完推 agent/<任务id> 分支
+    worker_repo: Path | None = None
+    worker_base_branch: str = "main"
+    worker_tasks_dir: str = "tasks"
+    worker_branch_prefix: str = "agent/"
+    worker_test_cmd: str = "uv run pytest -q"
+    worker_poll_seconds: float = 60.0
+    worker_git_timeout: float = 120.0
+    worker_state_file: Path | None = None
+    worker_git_name: str = "agentd-bot"
+    worker_git_email: str = "agentd@localhost"
+    worker_llm_max_tokens: int = 2048
+
     @field_validator("allowed_senders", mode="before")
     @classmethod
     def _split_senders(cls, value: object) -> object:

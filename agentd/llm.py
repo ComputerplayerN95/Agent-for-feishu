@@ -44,14 +44,18 @@ class LlmClient:
             await self._http.aclose()
             self._http = None
 
-    async def complete(self, messages: list[dict[str, str]]) -> str:
-        """返回模型回复正文；失败抛 LlmError。最多尝试两次。"""
+    async def complete(self, messages: list[dict[str, str]], *, max_tokens: int | None = None) -> str:
+        """返回模型回复正文；失败抛 LlmError。最多尝试两次。
+
+        `max_tokens` 单独给：写代码的 worker 需要比聊天大得多的预算，
+        但聊天场景如果也放宽，模型更容易跑偏、也更贵。
+        """
         if self._http is None:  # pragma: no cover - 生命周期错误
             raise LlmError("LLM 客户端已关闭")
         payload = {
             "model": self.settings.llm_model,
             "messages": messages,
-            "max_tokens": self.settings.llm_max_tokens,
+            "max_tokens": max_tokens or self.settings.llm_max_tokens,
             "temperature": self.settings.llm_temperature,
             "stream": False,
         }
