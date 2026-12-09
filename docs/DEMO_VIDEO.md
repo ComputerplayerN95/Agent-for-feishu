@@ -95,6 +95,104 @@ git branch -r | grep 'origin/agent/' && echo "↑ 有旧结果分支，先去 Gi
 
 ---
 
+## 2.5 你要敲的 git 命令（完整清单，录的时候照着回车）
+
+分两个 tmux 窗口，左右分屏：**A 窗口 = 派活和验收**，**B 窗口 = worker 执行**。
+
+```bash
+tmux new -s demo          # 进去后 Ctrl-b % 左右分屏，两边各自 cd
+```
+
+### 开录前（不录，清场）
+
+```bash
+rm -f /root/agentd-data/worker-state.json                 # 清掉处理记录，否则任务会被当成已完成
+cd /root/agentd-worker && git fetch --prune && git status --short   # 必须无输出（工作区干净）
+cd /root/projects/agentd && git pull --ff-only
+```
+
+### 第 1 步：用 git 把任务传上去（A 窗口）
+
+```bash
+cd /root/projects/agentd
+cat > tasks/002-split-text-guard.md <<'EOF'
+# 给 split_text 加空输入防护测试
+
+参考文件：agentd/textutil.py
+
+目标文件：新建 tests/test_split_text_guard.py
+
+要求：
+- 只写这一个文件，pytest 普通函数风格，不要 async / fixture / 参数化
+- 覆盖三种输入：
+  1. "" → []
+  2. "0123456789" 且 limit=10 → ["0123456789"]
+  3. "\n\n\n" → []
+- 再加一条不变量用例："a" * 25 且 limit=10 时，每段长度 ≤ 10 且 "".join(parts) == "a" * 25
+- 不要 import 用不到的东西，不要写解释性注释
+EOF
+
+git add tasks/002-split-text-guard.md
+git commit -m "task: 给 split_text 加空输入防护测试"
+git push origin main
+```
+
+> 台词点：**我只 push 了一个 markdown 文件，没碰服务器**。
+
+### 第 2 步：服务器把任务接下去（B 窗口）
+
+```bash
+cd /root/agentd-worker
+uv run agentd worker --once
+```
+
+输出里会依次出现：`发现新任务 …` → `生成文件 tests/test_split_text_guard.py` → `自测通过` → `推分支 agent/002-split-text-guard`。
+
+### 第 3 步：验收它交的活（A 窗口）
+
+```bash
+cd /root/projects/agentd
+git fetch origin
+git log --oneline -1 origin/agent/002-split-text-guard
+git diff --stat origin/main origin/agent/002-split-text-guard
+git show origin/agent/002-split-text-guard --stat
+git diff origin/main origin/agent/002-split-text-guard    # 看它到底写了什么
+```
+
+### 第 4 步：合进主干，再自测一遍（最加分的一步）
+
+```bash
+git merge --no-ff origin/agent/002-split-text-guard -m "merge: agent/002 空输入防护测试"
+uv run pytest -q
+git push origin main
+```
+
+> 台词点：**它交的是分支不是主干，合不合由我决定**——这就是没有审批环时最便宜的"人工闸门"。
+
+### 第 5 步（可选）：收尾
+
+```bash
+git push origin --delete agent/002-split-text-guard
+```
+
+### 从你自己的笔记本派活（想拍"远程"感的替换版）
+
+Windows 上另开一个窗口，第 1 步换成：
+
+```powershell
+cd C:\Code\Agent
+$env:GIT_SSH_COMMAND="C:/Windows/System32/OpenSSH/ssh.exe"
+git pull --ff-only
+# 新建 tasks/002-split-text-guard.md（内容同上）
+git add tasks/002-split-text-guard.md
+git commit -m "task: 给 split_text 加空输入防护测试"
+git push origin main
+```
+
+然后回到服务器拍第 2 步。这样画面上是"本机 push → 服务器自己动起来"，比全程在服务器上敲更有说服力。
+
+---
+
 ## 3. 台词（可以直接念）
 
 **0:00 开场**
